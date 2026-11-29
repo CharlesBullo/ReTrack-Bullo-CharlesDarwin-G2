@@ -60,3 +60,4 @@ class GroupTests(TestCase):
         self.client.force_login(self.owner)
         self.client.post(reverse("organizations:leave", args=[self.org.slug]))
         self.assertTrue(Membership.objects.filter(organization=self.org, user=self.owner).exists())
+        
