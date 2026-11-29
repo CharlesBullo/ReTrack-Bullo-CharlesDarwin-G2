@@ -24,4 +24,17 @@
   <a class="btn" href="{% url 'items:create' 'lost' %}">I lost something</a>
   <a class="btn" href="{% url 'items:create' 'found' %}">I found something</a>
 </div>
+<h2>My reports</h2>
+<p class="lede">{{ report_count }} total · {{ open_count }} open</p>
+{% for item in my_reports %}
+<div class="panel">
+  <a href="{{ item.get_absolute_url }}"><strong>{{ item.title }}</strong></a>
+  <span class="chip cat">{{ item.get_kind_display }}</span>
+  <span class="chip cat">{{ item.get_status_display }}</span><br>
+  {{ item.category }} · {{ item.location }} · {{ item.event_date|date:"m/d/Y" }}
+</div>
+{% empty %}
+<div class="panel">You haven't reported anything yet. Use the buttons above to post a lost or found item.</div>
+{% endfor %}
+{% if report_count > 10 %}<p>Showing your 10 newest reports.</p>{% endif %}
 {% endblock %}

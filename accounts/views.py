@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from items.models import Item
 from django.contrib import messages
 from django.contrib.auth import get_user_model, logout
 from django.contrib.auth.decorators import login_required
@@ -84,7 +85,13 @@ def admin_dashboard(request):
 
 @role_required(Profile.Role.MEMBER)
 def member_dashboard(request):
-    return render(request, "accounts/member_dashboard.html", {"profile": get_profile(request.user)})
+    reports = Item.objects.filter(reporter=request.user)
+    return render(request, "accounts/member_dashboard.html", {
+        "profile": get_profile(request.user),
+        "my_reports": reports.select_related("category")[:10],  # newest first (Item.Meta ordering)
+        "report_count": reports.count(),
+        "open_count": reports.filter(status=Item.Status.OPEN).count(),
+    })
 
 
 @login_required
