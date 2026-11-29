@@ -3,24 +3,24 @@ from django.utils import timezone
 
 from .models import Item
 
+from organizations.models import Organization
 
 class ItemForm(forms.ModelForm):
     class Meta:
         model = Item
-        fields = ["title", "category", "description", "location", "event_date", "photo"]
+        fields = ["title", "category", "description", "location", "event_date", "photo", "organization"]
         widgets = {
             "event_date": forms.DateInput(attrs={"type": "date"}),
             "description": forms.Textarea(attrs={"rows": 3}),
         }
 
-    def clean_event_date(self):
-        d = self.cleaned_data["event_date"]
-        if d > timezone.localdate():
-            raise forms.ValidationError("The date can't be in the future.")
-        return d
-
-    def clean_photo(self):
-        photo = self.cleaned_data.get("photo")
-        if photo and photo.size > 5 * 1024 * 1024:
-            raise forms.ValidationError("Photo must be 5 MB or smaller.")
-        return photo
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Only groups the user belongs to can be chosen. This also enforces it server-side.
+        qs = Organization.objects.none()
+        if user is not None:
+            qs = Organization.objects.filter(is_active=True, memberships__user=user)
+        field = self.fields["organization"]
+        field.queryset = qs
+        field.label = "Post to"
+        field.empty_label = "Everyone (public)"
