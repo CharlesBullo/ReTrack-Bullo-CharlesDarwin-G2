@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}My groups · ReTrack{% endblock %}
+{% block content %}
+<h1>My groups</h1>
+<p class="lede">Private lost &amp; found channels for your school or organization.</p>
+<div class="panel">
+  <a class="btn" href="{% url 'organizations:join' %}">Join with a code</a>
+  <a class="btn" href="{% url 'organizations:create' %}">Create a group</a>
+</div>
+{% for m in memberships %}
+<div class="panel">
+  <a href="{{ m.organization.get_absolute_url }}"><strong>{{ m.organization.name }}</strong></a>
+  <span class="chip cat">{{ m.organization.get_kind_display }}</span>
+  <span class="chip cat">{{ m.get_role_display }}</span>
+</div>
+{% empty %}
+<p>You haven't joined any groups yet.</p>
+{% endfor %}
+{% endblock %}

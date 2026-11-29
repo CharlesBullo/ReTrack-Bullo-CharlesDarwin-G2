@@ -4,6 +4,7 @@
 <h1>{{ item.title }}</h1>
 <span class="chip cat">{{ item.get_kind_display }}</span>
 <span class="chip cat">{{ item.get_status_display }}</span>
+{% if item.organization %}<span class="chip cat">{{ item.organization.name }}</span>{% endif %}
 {% if item.photo %}<img src="{{ item.photo.url }}" alt="Photo of {{ item.title }}" style="max-width:320px">{% endif %}
 <dl class="facts">
   <dt>Category</dt><dd>{{ item.category }}</dd>
