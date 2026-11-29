@@ -37,6 +37,16 @@ class Organization(models.Model):
     def get_absolute_url(self):
         return reverse("organizations:detail", args=[self.slug])
 
+    @property                                                    
+    def initials(self):
+        words = [w for w in self.name.split() if w]
+        return "".join(w[0] for w in words[:2]).upper() or "G"
+
+    @property                                                    
+    def color_index(self):
+        """0-5, stable per name, used to pick the tile color."""
+        return sum(map(ord, self.name)) % 6
+
     def save(self, *args, **kwargs):
         if not self.slug:
             base = slugify(self.name)[:100] or "group"

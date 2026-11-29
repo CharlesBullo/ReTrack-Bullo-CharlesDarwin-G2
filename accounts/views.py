@@ -9,6 +9,8 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.db.models import Count, Q
+from organizations.models import Membership, Organization
 
 from .decorators import role_required
 from .forms import LoginForm, ProfileForm, RegistrationForm, UserUpdateForm
@@ -85,13 +87,22 @@ def admin_dashboard(request):
 
 @role_required(Profile.Role.MEMBER)
 def member_dashboard(request):
+    memberships = list(
+        Membership.objects.filter(user=request.user, organization__is_active=True)
+        .select_related("organization")
+        .annotate(open_lost=Count(
+            "organization__items",
+            filter=Q(organization__items__status=Item.Status.OPEN, organization__items__kind=Item.Kind.LOST),
+        ))
+        .order_by("organization__name")
+    )
     reports = Item.objects.filter(reporter=request.user)
     return render(request, "accounts/member_dashboard.html", {
-        "profile": get_profile(request.user),
-        "my_reports": reports.select_related("category")[:10],  # newest first (Item.Meta ordering)
+        "school_memberships": [m for m in memberships if m.organization.kind == Organization.Kind.SCHOOL],
+        "org_memberships": [m for m in memberships if m.organization.kind == Organization.Kind.ORG],
+        "my_reports": reports.select_related("category", "organization")[:10],
         "report_count": reports.count(),
         "open_count": reports.filter(status=Item.Status.OPEN).count(),
-        "has_group": request.user.org_memberships.filter(organization__is_active=True).exists(),
     })
 
 

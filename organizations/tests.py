@@ -60,4 +60,49 @@ class GroupTests(TestCase):
         self.client.force_login(self.owner)
         self.client.post(reverse("organizations:leave", args=[self.org.slug]))
         self.assertTrue(Membership.objects.filter(organization=self.org, user=self.owner).exists())
-        
+
+
+class DashboardAndSearchTests(TestCase):
+    def setUp(self):
+        U = get_user_model()
+        self.user = U.objects.create_user("sam", password="pass12345!")
+        self.loner = U.objects.create_user("loner", password="pass12345!")
+        self.org = Organization.objects.create(name="Alpha High")
+        Membership.objects.create(organization=self.org, user=self.user)
+        wallet = Category.objects.create(name="Wallet")
+        other = Category.objects.create(name="Other")
+        base = dict(location="Gym", event_date=date.today(), reporter=self.user, organization=self.org)
+        Item.objects.create(kind="lost", title="Black wallet", category=wallet, **base)
+        Item.objects.create(kind="lost", title="Blue umbrella", category=other, **base)
+        Item.objects.create(kind="found", title="Found keys", category=other, **base)
+
+    def test_dashboard_without_group_prompts_to_join(self):
+        self.client.force_login(self.loner)
+        r = self.client.get(reverse("accounts:member_dashboard"))
+        self.assertContains(r, "not in any group yet")
+        self.assertContains(r, reverse("organizations:join"))
+
+    def test_dashboard_with_group_shows_tile(self):
+        self.client.force_login(self.user)
+        r = self.client.get(reverse("accounts:member_dashboard"))
+        self.assertContains(r, "Alpha High")
+        self.assertContains(r, self.org.get_absolute_url())
+        self.assertNotContains(r, "not in any group yet")
+
+    def test_group_page_defaults_to_lost_items(self):
+        self.client.force_login(self.user)
+        r = self.client.get(self.org.get_absolute_url())
+        self.assertContains(r, "Black wallet")
+        self.assertNotContains(r, "Found keys")
+
+    def test_search_filters_items(self):
+        self.client.force_login(self.user)
+        r = self.client.get(self.org.get_absolute_url(), {"q": "umbrella"})
+        self.assertContains(r, "Blue umbrella")
+        self.assertNotContains(r, "Black wallet")
+
+    def test_found_filter(self):
+        self.client.force_login(self.user)
+        r = self.client.get(self.org.get_absolute_url(), {"kind": "found"})
+        self.assertContains(r, "Found keys")
+        self.assertNotContains(r, "Black wallet")
