@@ -4,6 +4,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from django.db.models import Q
 
 from items.models import Item
 
@@ -60,10 +61,24 @@ def org_join(request):
 def org_detail(request, slug):
     membership = _membership_or_404(request.user, slug)
     org = membership.organization
+
+    kind = request.GET.get("kind", "lost")
+    if kind not in ("lost", "found", "all"):
+        kind = "lost"
+    q = request.GET.get("q", "").strip()
+
     items = org.items.filter(status=Item.Status.OPEN).select_related("category")
+    if kind != "all":
+        items = items.filter(kind=kind)
+    if q:
+        items = items.filter(
+            Q(title__icontains=q) | Q(description__icontains=q)
+            | Q(location__icontains=q) | Q(category__name__icontains=q)
+        )
     page = Paginator(items, 12).get_page(request.GET.get("page"))
     return render(request, "organizations/detail.html", {
-        "org": org, "membership": membership, "can_manage": membership.can_manage, "page": page,
+        "org": org, "membership": membership, "can_manage": membership.can_manage,
+        "page": page, "q": q, "kind": kind,
     })
 
 
