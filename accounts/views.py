@@ -91,6 +91,7 @@ def member_dashboard(request):
         "my_reports": reports.select_related("category")[:10],  # newest first (Item.Meta ordering)
         "report_count": reports.count(),
         "open_count": reports.filter(status=Item.Status.OPEN).count(),
+        "has_group": request.user.org_memberships.filter(organization__is_active=True).exists(),
     })
 
 

@@ -24,3 +24,5 @@ class ItemForm(forms.ModelForm):
         field.queryset = qs
         field.label = "Post to"
         field.empty_label = "Everyone (public)"
+        field.required = True                      
+        field.empty_label = "Choose a group…"      
