@@ -43,3 +43,37 @@ class ReportItemTests(TestCase):
         data = {k: v for k, v in self.data.items() if k != "organization"}
         self.client.post(reverse("items:create", args=["lost"]), data)
         self.assertEqual(Item.objects.count(), 0)
+
+
+class MarkFoundTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user("juan", password="pass12345!")
+        self.other = User.objects.create_user("maria", password="pass12345!")
+        self.org = Organization.objects.create(name="Alpha High")
+        Membership.objects.create(organization=self.org, user=self.owner, role=Membership.Role.OWNER)
+        Membership.objects.create(organization=self.org, user=self.other, role=Membership.Role.MEMBER)
+        cat = Category.objects.create(name="Wallet")
+        self.item = Item.objects.create(
+            kind="lost", title="Black wallet", category=cat, location="Library",
+            event_date=date.today(), reporter=self.owner, organization=self.org,
+        )
+        self.url = reverse("items:mark_found", args=[self.item.pk])
+
+    def test_reporter_can_mark_found_and_it_is_removed(self):
+        self.client.force_login(self.owner)
+        r = self.client.post(self.url)
+        self.assertRedirects(r, self.org.get_absolute_url())
+        self.assertFalse(Item.objects.filter(pk=self.item.pk).exists())
+
+    def test_other_member_cannot_mark_found(self):
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post(self.url).status_code, 404)
+        self.assertTrue(Item.objects.filter(pk=self.item.pk).exists())
+
+    def test_get_is_not_allowed(self):
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+
+    def test_login_required(self):
+        self.assertEqual(self.client.post(self.url).status_code, 302)

@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from organizations.models import Organization
 from .forms import ItemForm
@@ -44,4 +45,20 @@ def item_detail(request, pk):
     item = get_object_or_404(
         Item.objects.visible_to(request.user).select_related("category", "reporter"), pk=pk
     )
-    return render(request, "items/detail.html", {"item": item})
+    can_resolve = item.reporter_id == request.user.id
+    return render(request, "items/detail.html", {"item": item, "can_resolve": can_resolve})
+
+
+@login_required
+@require_POST
+def item_mark_found(request, pk):
+    """The reporter marks their own report as found/returned. This deletes it for good."""
+    item = get_object_or_404(Item.objects.visible_to(request.user), pk=pk)
+    if item.reporter_id != request.user.id:
+        raise Http404  # only the person who posted it can remove it
+    org = item.organization
+    if item.photo:
+        item.photo.delete(save=False)  # remove the image file from media/ too
+    item.delete()
+    messages.success(request, "Marked as found. The report has been removed.")
+    return redirect(org) if org else redirect("accounts:dashboard")
