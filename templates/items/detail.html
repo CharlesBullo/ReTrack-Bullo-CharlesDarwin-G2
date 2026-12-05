@@ -1,16 +1,47 @@
 {% extends "base.html" %}
 {% block title %}{{ item.title }} · ReTrack{% endblock %}
 {% block content %}
-<h1>{{ item.title }}</h1>
-<span class="chip cat">{{ item.get_kind_display }}</span>
-<span class="chip cat">{{ item.get_status_display }}</span>
-{% if item.organization %}<span class="chip cat">{{ item.organization.name }}</span>{% endif %}
-{% if item.photo %}<img src="{{ item.photo.url }}" alt="Photo of {{ item.title }}" style="max-width:320px">{% endif %}
-<dl class="facts">
-  <dt>Category</dt><dd>{{ item.category }}</dd>
-  <dt>Where</dt><dd>{{ item.location }}</dd>
-  <dt>When</dt><dd>{{ item.event_date|date:"m/d/Y" }}</dd>
-  <dt>Details</dt><dd>{{ item.description|default:"None" }}</dd>
-  <dt>Reported by</dt><dd>{{ item.reporter.get_full_name|default:item.reporter.username }}</dd>
-</dl>
+{% if item.organization %}
+<a class="back" href="{{ item.organization.get_absolute_url }}">← {{ item.organization.name }}</a>
+{% else %}
+<a class="back" href="{% url 'accounts:dashboard' %}">← Dashboard</a>
+{% endif %}
+
+<article class="item-detail {{ item.kind }}">
+  <div class="item-detail-photo">
+    {% if item.photo %}
+      <img src="{{ item.photo.url }}" alt="Photo of {{ item.title }}">
+    {% else %}
+      <div class="item-thumb-empty" aria-hidden="true">No photo provided</div>
+    {% endif %}
+  </div>
+
+  <div class="item-detail-info">
+    <div class="chips">
+      <span class="chip {{ item.kind }}">{{ item.get_kind_display }}</span>
+      <span class="chip status-{{ item.status }}">{{ item.get_status_display }}</span>
+      {% if item.organization %}<span class="chip cat">{{ item.organization.name }}</span>{% endif %}
+    </div>
+    <h1>{{ item.title }}</h1>
+
+    <dl class="detail-facts">
+      <div><dt>Category</dt><dd>{{ item.category }}</dd></div>
+      <div><dt>{% if item.kind == 'lost' %}Last seen{% else %}Found at{% endif %}</dt><dd>📍 {{ item.location }}</dd></div>
+      <div><dt>Date</dt><dd>🗓 {{ item.event_date|date:"F j, Y" }}</dd></div>
+      <div><dt>Reported by</dt><dd>{{ item.reporter.get_full_name|default:item.reporter.username }}</dd></div>
+    </dl>
+
+    <h2 class="detail-sub">Details</h2>
+    <p class="detail-desc">{{ item.description|default:"No extra details provided."|linebreaksbr }}</p>
+
+    {% if can_resolve %}
+    <form method="post" action="{% url 'items:mark_found' item.pk %}" class="resolve-form"
+          onsubmit="return confirm('Mark this as found? The report will be permanently removed.');">
+      {% csrf_token %}
+      <button class="btn btn-found" type="submit">{% if item.kind == 'lost' %}✓ Mark as found{% else %}✓ Mark as returned to owner{% endif %}</button>
+      <span class="meta">This removes your report. Only you can do this.</span>
+    </form>
+    {% endif %}
+  </div>
+</article>
 {% endblock %}
