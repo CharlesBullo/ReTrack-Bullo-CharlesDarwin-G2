@@ -1,70 +1,79 @@
 {% extends "base.html" %}
 {% block title %}{{ org.name }} · ReTrack{% endblock %}
 {% block content %}
-<p><a href="{% url 'accounts:dashboard' %}">← Dashboard</a></p>
+<a class="back" href="{% url 'accounts:dashboard' %}">← Dashboard</a>
 
-<div class="tile" style="margin-bottom:1rem">
-  <div class="tile-logo tile-{{ org.color_index }}" aria-hidden="true">{{ org.initials }}</div>
-  <div>
-    <h1 style="margin:0">{{ org.name }}</h1>
-    <span class="chip cat">{{ org.get_kind_display }}</span>
-    <span class="chip cat">{{ membership.get_role_display }}</span>
-    <div class="tile-meta">{{ org.description|default:"Lost and found reports for this group." }}</div>
+<section class="group-head">
+  <div class="tile-logo tile-{{ org.color_index }} group-logo" aria-hidden="true">{{ org.initials }}</div>
+  <div class="group-info">
+    <h1>{{ org.name }}</h1>
+    <div class="chips">
+      <span class="chip cat">{{ org.get_kind_display }}</span>
+      <span class="chip role">{{ membership.get_role_display }}</span>
+    </div>
+    <p class="group-desc">{{ org.description|default:"Lost and found reports for this group." }}</p>
   </div>
-</div>
+  <div class="group-actions">
+    <a class="btn btn-lost" href="{% url 'items:create' 'lost' %}?org={{ org.slug }}">I lost something</a>
+    <a class="btn btn-found" href="{% url 'items:create' 'found' %}?org={{ org.slug }}">I found something</a>
+  </div>
+</section>
 
-<form method="get" class="search" role="search">
-  <input type="search" name="q" value="{{ q }}" placeholder="Search by name, place or category" aria-label="Search items">
-  <input type="hidden" name="kind" value="{{ kind }}">
-  <button class="btn" type="submit">Search</button>
-</form>
+<section class="toolbar">
+  <form method="get" class="search" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search by name, place or category" aria-label="Search items">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <div class="segmented" role="group" aria-label="Filter by type">
+    <a class="{% if kind == 'lost' %}active{% endif %}" href="?kind=lost&amp;q={{ q|urlencode }}">Lost</a>
+    <a class="{% if kind == 'found' %}active{% endif %}" href="?kind=found&amp;q={{ q|urlencode }}">Found</a>
+    <a class="{% if kind == 'all' %}active{% endif %}" href="?kind=all&amp;q={{ q|urlencode }}">All</a>
+  </div>
+  <span class="result-count">{{ page.paginator.count }} result{{ page.paginator.count|pluralize }}</span>
+</section>
 
-<p>
-  <a class="pill {% if kind == 'lost' %}active{% endif %}" href="?kind=lost&amp;q={{ q|urlencode }}">Lost</a>
-  <a class="pill {% if kind == 'found' %}active{% endif %}" href="?kind=found&amp;q={{ q|urlencode }}">Found</a>
-  <a class="pill {% if kind == 'all' %}active{% endif %}" href="?kind=all&amp;q={{ q|urlencode }}">All</a>
-  <span class="tile-meta">{{ page.paginator.count }} result{{ page.paginator.count|pluralize }}</span>
-</p>
-
-<div class="panel">
-  <a class="btn" href="{% url 'items:create' 'lost' %}?org={{ org.slug }}">I lost something</a>
-  <a class="btn" href="{% url 'items:create' 'found' %}?org={{ org.slug }}">I found something</a>
-</div>
-
-<div class="tiles">
+<div class="item-grid">
   {% for item in page %}
-  <a class="tile item-card" href="{{ item.get_absolute_url }}">
+  <a class="item-card {{ item.kind }}" href="{{ item.get_absolute_url }}">
     {% if item.photo %}<img class="item-thumb" src="{{ item.photo.url }}" alt="">{% else %}<div class="item-thumb item-thumb-empty" aria-hidden="true">No photo</div>{% endif %}
-    <div>
-      <div class="tile-name">{{ item.title }}</div>
-      <span class="chip cat">{{ item.get_kind_display }}</span>
-      <span class="chip cat">{{ item.category }}</span>
-      <div class="tile-meta">{{ item.location }} · {{ item.event_date|date:"m/d/Y" }}</div>
+    <div class="item-body">
+      <div class="chips">
+        <span class="chip {{ item.kind }}">{{ item.get_kind_display }}</span>
+        <span class="chip cat">{{ item.category }}</span>
+      </div>
+      <h3 class="item-title">{{ item.title }}</h3>
+      <div class="item-meta">📍 {{ item.location }}</div>
+      <div class="item-meta">🗓 {{ item.event_date|date:"M j, Y" }}</div>
     </div>
   </a>
   {% empty %}
-  <p>{% if q %}No items match “{{ q }}”.{% else %}No open reports here yet.{% endif %}</p>
+  <div class="empty item-empty">
+    {% if q %}No items match “{{ q }}”.{% else %}No open reports here yet. Be the first to post one.{% endif %}
+  </div>
   {% endfor %}
 </div>
 
 {% if page.has_other_pages %}
-<p>
-  {% if page.has_previous %}<a href="?q={{ q|urlencode }}&amp;kind={{ kind }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
-  Page {{ page.number }} of {{ page.paginator.num_pages }}
-  {% if page.has_next %}<a href="?q={{ q|urlencode }}&amp;kind={{ kind }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
-</p>
+<nav class="pager" aria-label="Pages">
+  {% if page.has_previous %}<a class="btn btn-quiet btn-sm" href="?q={{ q|urlencode }}&amp;kind={{ kind }}&amp;page={{ page.previous_page_number }}">← Previous</a>{% else %}<span></span>{% endif %}
+  <span class="meta">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-quiet btn-sm" href="?q={{ q|urlencode }}&amp;kind={{ kind }}&amp;page={{ page.next_page_number }}">Next →</a>{% else %}<span></span>{% endif %}
+</nav>
 {% endif %}
 
-{% if can_manage %}
-<div class="panel">
-  <strong>Join code:</strong> <code>{{ org.join_code }}</code>
-  <form method="post" action="{% url 'organizations:reset_code' org.slug %}" style="display:inline">
-    {% csrf_token %}<button class="btn" type="submit">Reset code</button>
+<section class="group-foot">
+  {% if can_manage %}
+  <div class="code-box">
+    <span class="meta">Join code</span>
+    <code>{{ org.join_code }}</code>
+    <form method="post" action="{% url 'organizations:reset_code' org.slug %}">
+      {% csrf_token %}<button class="btn btn-quiet btn-sm" type="submit">Reset code</button>
+    </form>
+  </div>
+  {% endif %}
+  <form method="post" action="{% url 'organizations:leave' org.slug %}">
+    {% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">Leave group</button>
   </form>
-</div>
-{% endif %}
-
-<form method="post" action="{% url 'organizations:leave' org.slug %}">
-  {% csrf_token %}<button class="btn" type="submit">Leave group</button>
-</form>
+</section>
 {% endblock %}
