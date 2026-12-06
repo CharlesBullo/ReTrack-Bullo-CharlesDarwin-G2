@@ -2,26 +2,49 @@
 {% block title %}Dashboard · ReTrack{% endblock %}
 {% block content %}
 <h1>Hi, {{ user.first_name|default:user.username }}</h1>
-<p class="lede">This is your member dashboard.</p>
-<div class="panel">
-  <div class="me">
-    {% if profile.photo %}<img class="avatar" src="{{ profile.photo.url }}" alt="Your profile photo">{% else %}<div class="avatar" aria-hidden="true">{{ profile.initial }}</div>{% endif %}
-    <div>
-      <strong>{{ profile.display_name }}</strong><br>
-      <span class="chip cat">{{ profile.get_role_display }}</span>
-      <span class="chip cat">{{ profile.get_user_type_display }}</span>
-    </div>
+
+{% if school_memberships or org_memberships %}
+  <p class="lede">Open a group to see its lost and found reports.</p>
+
+  {% if school_memberships %}
+  <h2 class="section-title">Schools</h2>
+  <div class="tiles">
+    {% for m in school_memberships %}{% include "accounts/_group_tile.html" %}{% endfor %}
   </div>
-  <dl class="facts">
-    <dt>Email</dt><dd>{{ user.email }}</dd>
-    <dt>School / staff ID</dt><dd>{{ profile.school_id|default:"Not added yet" }}</dd>
-    <dt>Contact number</dt><dd>{{ profile.phone|default:"Not added yet" }}</dd>
-    <dt>Joined</dt><dd>{{ user.date_joined|date:"F j, Y" }}</dd>
-  </dl>
-  <a class="btn" href="{% url 'accounts:profile_edit' %}">Edit profile</a>
-</div>
+  {% endif %}
+
+  {% if org_memberships %}
+  <h2 class="section-title">Organizations</h2>
+  <div class="tiles">
+    {% for m in org_memberships %}{% include "accounts/_group_tile.html" %}{% endfor %}
+  </div>
+  {% endif %}
+
+  <p style="margin-top:1rem">
+    <a class="btn" href="{% url 'organizations:join' %}">Join another group</a>
+    <a class="btn" href="{% url 'organizations:create' %}">Create a group</a>
+  </p>
+{% else %}
+  <div class="panel empty-state">
+    <h2>You're not in any group yet</h2>
+    <p>Join your school or organization with a join code to see and post lost and found reports.</p>
+    <a class="btn" href="{% url 'organizations:join' %}">Join a group</a>
+    <a class="btn" href="{% url 'organizations:create' %}">Create a group</a>
+  </div>
+{% endif %}
+
+{% if report_count %}
+<h2 class="section-title">My reports</h2>
+<p class="lede">{{ report_count }} total · {{ open_count }} open</p>
+{% for item in my_reports %}
 <div class="panel">
-  <a class="btn" href="{% url 'items:create' 'lost' %}">I lost something</a>
-  <a class="btn" href="{% url 'items:create' 'found' %}">I found something</a>
+  <a href="{{ item.get_absolute_url }}"><strong>{{ item.title }}</strong></a>
+  <span class="chip cat">{{ item.get_kind_display }}</span>
+  <span class="chip cat">{{ item.get_status_display }}</span>
+  {% if item.organization %}<span class="chip cat">{{ item.organization.name }}</span>{% endif %}<br>
+  {{ item.category }} · {{ item.location }} · {{ item.event_date|date:"m/d/Y" }}
 </div>
+{% endfor %}
+{% if report_count > 10 %}<p>Showing your 10 newest reports.</p>{% endif %}
+{% endif %}
 {% endblock %}

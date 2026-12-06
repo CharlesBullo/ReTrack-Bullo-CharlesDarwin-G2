@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Page not found · ReTrack{% endblock %}
+{% block content %}
+<section class="empty">
+  <h1>Page not found</h1>
+  <p>The page you requested doesn't exist or may have moved.</p>
+  <a class="btn" href="{% url 'accounts:home' %}">Return to ReTrack</a>
+</section>
+{% endblock %}

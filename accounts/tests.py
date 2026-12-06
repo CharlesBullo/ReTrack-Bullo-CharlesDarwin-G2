@@ -1,6 +1,10 @@
+from datetime import date
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+
+from items.models import Category, Item
 
 from .models import Profile
 
@@ -72,3 +76,19 @@ class AccountTests(TestCase):
         mia.refresh_from_db()
         self.assertEqual(mia.email, "mia2@example.com")
         self.assertEqual(mia.profile.role, Profile.Role.MEMBER)
+
+class DashboardReportsTests(TestCase):
+    def setUp(self):
+        U = get_user_model()
+        self.me = U.objects.create_user("me", password="pass12345!")
+        self.other = U.objects.create_user("other", password="pass12345!")
+        cat = Category.objects.create(name="Wallet")
+        base = dict(kind="lost", category=cat, location="Gym", event_date=date.today())
+        Item.objects.create(title="My black wallet", reporter=self.me, **base)
+        Item.objects.create(title="Someone else's keys", reporter=self.other, **base)
+
+    def test_dashboard_lists_only_own_reports(self):
+        self.client.force_login(self.me)
+        r = self.client.get(reverse("accounts:member_dashboard"))
+        self.assertContains(r, "My black wallet")
+        self.assertNotContains(r, "Someone else's keys")

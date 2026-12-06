@@ -1,0 +1,7 @@
+<a class="tile" href="{{ m.organization.get_absolute_url }}">
+  <div class="tile-logo tile-{{ m.organization.color_index }}" aria-hidden="true">{{ m.organization.initials }}</div>
+  <div>
+    <div class="tile-name">{{ m.organization.name }}</div>
+    <div class="tile-meta">{{ m.get_role_display }} · {{ m.open_lost }} open lost item{{ m.open_lost|pluralize }}</div>
+  </div>
+</a>

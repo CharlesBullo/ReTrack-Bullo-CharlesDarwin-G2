@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ org.name }} · ReTrack{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'accounts:dashboard' %}">← Dashboard</a>
+
+<section class="group-head">
+  <div class="tile-logo tile-{{ org.color_index }} group-logo" aria-hidden="true">{{ org.initials }}</div>
+  <div class="group-info">
+    <h1>{{ org.name }}</h1>
+    <div class="chips">
+      <span class="chip cat">{{ org.get_kind_display }}</span>
+      <span class="chip role">{{ membership.get_role_display }}</span>
+    </div>
+    <p class="group-desc">{{ org.description|default:"Lost and found reports for this group." }}</p>
+  </div>
+  <div class="group-actions">
+    <a class="btn btn-lost" href="{% url 'items:create' 'lost' %}?org={{ org.slug }}">I lost something</a>
+    <a class="btn btn-found" href="{% url 'items:create' 'found' %}?org={{ org.slug }}">I found something</a>
+  </div>
+</section>
+
+<section class="toolbar">
+  <form method="get" class="search" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search by name, place or category" aria-label="Search items">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <div class="segmented" role="group" aria-label="Filter by type">
+    <a class="{% if kind == 'lost' %}active{% endif %}" href="?kind=lost&amp;q={{ q|urlencode }}">Lost</a>
+    <a class="{% if kind == 'found' %}active{% endif %}" href="?kind=found&amp;q={{ q|urlencode }}">Found</a>
+    <a class="{% if kind == 'all' %}active{% endif %}" href="?kind=all&amp;q={{ q|urlencode }}">All</a>
+  </div>
+  <span class="result-count">{{ page.paginator.count }} result{{ page.paginator.count|pluralize }}</span>
+</section>
+
+<div class="item-grid">
+  {% for item in page %}
+  <a class="item-card {{ item.kind }}" href="{{ item.get_absolute_url }}">
+    {% if item.photo %}<img class="item-thumb" src="{{ item.photo.url }}" alt="">{% else %}<div class="item-thumb item-thumb-empty" aria-hidden="true">No photo</div>{% endif %}
+    <div class="item-body">
+      <div class="chips">
+        <span class="chip {{ item.kind }}">{{ item.get_kind_display }}</span>
+        <span class="chip cat">{{ item.category }}</span>
+      </div>
+      <h3 class="item-title">{{ item.title }}</h3>
+      <div class="item-meta">📍 {{ item.location }}</div>
+      <div class="item-meta">🗓 {{ item.event_date|date:"M j, Y" }}</div>
+    </div>
+  </a>
+  {% empty %}
+  <div class="empty item-empty">
+    {% if q %}No items match “{{ q }}”.{% else %}No open reports here yet. Be the first to post one.{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if page.has_other_pages %}
+<nav class="pager" aria-label="Pages">
+  {% if page.has_previous %}<a class="btn btn-quiet btn-sm" href="?q={{ q|urlencode }}&amp;kind={{ kind }}&amp;page={{ page.previous_page_number }}">← Previous</a>{% else %}<span></span>{% endif %}
+  <span class="meta">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-quiet btn-sm" href="?q={{ q|urlencode }}&amp;kind={{ kind }}&amp;page={{ page.next_page_number }}">Next →</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+
+<section class="group-foot">
+  {% if can_manage %}
+  <div class="code-box">
+    <span class="meta">Join code</span>
+    <code>{{ org.join_code }}</code>
+    <form method="post" action="{% url 'organizations:reset_code' org.slug %}">
+      {% csrf_token %}<button class="btn btn-quiet btn-sm" type="submit">Reset code</button>
+    </form>
+  </div>
+  {% endif %}
+  <form method="post" action="{% url 'organizations:leave' org.slug %}">
+    {% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">Leave group</button>
+  </form>
+</section>
+{% endblock %}
