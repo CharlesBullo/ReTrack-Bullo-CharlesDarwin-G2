@@ -76,10 +76,19 @@ def dashboard_redirect(request):
 @role_required(Profile.Role.ADMIN)
 def admin_dashboard(request):
     members = User.objects.filter(profile__role=Profile.Role.MEMBER)
+    counts = User.objects.aggregate(
+        member_count=Count("id", filter=Q(profile__role=Profile.Role.MEMBER)),
+        new_this_month=Count(
+            "id",
+            filter=Q(
+                profile__role=Profile.Role.MEMBER,
+                date_joined__gte=timezone.now() - timedelta(days=30),
+            ),
+        ),
+        admin_count=Count("id", filter=Q(profile__role=Profile.Role.ADMIN)),
+    )
     context = {
-        "member_count": members.count(),
-        "new_this_month": members.filter(date_joined__gte=timezone.now() - timedelta(days=30)).count(),
-        "admin_count": User.objects.filter(profile__role=Profile.Role.ADMIN).count(),
+        **counts,
         "recent_members": members.select_related("profile").order_by("-date_joined")[:8],
     }
     return render(request, "accounts/admin_dashboard.html", context)
@@ -97,12 +106,15 @@ def member_dashboard(request):
         .order_by("organization__name")
     )
     reports = Item.objects.filter(reporter=request.user)
+    report_counts = reports.aggregate(
+        report_count=Count("id"),
+        open_count=Count("id", filter=Q(status=Item.Status.OPEN)),
+    )
     return render(request, "accounts/member_dashboard.html", {
         "school_memberships": [m for m in memberships if m.organization.kind == Organization.Kind.SCHOOL],
         "org_memberships": [m for m in memberships if m.organization.kind == Organization.Kind.ORG],
         "my_reports": reports.select_related("category", "organization")[:10],
-        "report_count": reports.count(),
-        "open_count": reports.filter(status=Item.Status.OPEN).count(),
+        **report_counts,
     })
 
 

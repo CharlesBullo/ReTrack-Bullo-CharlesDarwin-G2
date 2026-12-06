@@ -14,16 +14,17 @@ def item_create(request, kind):
     if kind not in Item.Kind.values:  # only "lost" or "found"
         raise Http404
 
-    my_orgs = Organization.objects.filter(is_active=True, memberships__user=request.user)
-    if not my_orgs.exists():
+    my_orgs = list(Organization.objects.filter(is_active=True, memberships__user=request.user))
+    if not my_orgs:
         messages.error(request, "Join or create a group first. Reports are posted inside a group.")
         return redirect("organizations:join")
 
     # ?org=<slug> pre-selects a group; if the user is in only one group, pre-select it
     initial = {}
-    org = my_orgs.filter(slug=request.GET.get("org", "")).first()
-    if org is None and my_orgs.count() == 1:
-        org = my_orgs.first()
+    requested_slug = request.GET.get("org", "")
+    org = next((candidate for candidate in my_orgs if candidate.slug == requested_slug), None)
+    if org is None and len(my_orgs) == 1:
+        org = my_orgs[0]
     if org:
         initial["organization"] = org
 
