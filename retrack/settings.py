@@ -151,6 +151,30 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+if os.environ.get("SUPABASE_S3_ENDPOINT"):
+    _bucket = os.environ["SUPABASE_BUCKET"]
+    _ref = os.environ["SUPABASE_PROJECT_REF"]
+    STORAGES = {
+        **globals().get("STORAGES", {}),
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": _bucket,
+                "endpoint_url": os.environ["SUPABASE_S3_ENDPOINT"],
+                "access_key": os.environ["SUPABASE_S3_KEY_ID"],
+                "secret_key": os.environ["SUPABASE_S3_SECRET"],
+                "region_name": os.environ.get("SUPABASE_REGION", "ap-southeast-2"),
+                "addressing_style": "path",
+                "querystring_auth": False,
+                "file_overwrite": False,
+                "custom_domain": f"{_ref}.supabase.co/storage/v1/object/public/{_bucket}",
+            },
+        },
+    }
+    STORAGES.setdefault(
+        "staticfiles", {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}
+    )
+
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = True
