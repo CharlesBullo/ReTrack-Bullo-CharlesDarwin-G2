@@ -152,7 +152,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 if os.environ.get("SUPABASE_S3_ENDPOINT"):
-    _bucket = os.environ["SUPABASE_BUCKET"]
+    _bucket = os.environ["SUPABASE_STORAGE_BUCKET"]
     _ref = os.environ["SUPABASE_PROJECT_REF"]
     STORAGES = {
         **globals().get("STORAGES", {}),
@@ -161,8 +161,8 @@ if os.environ.get("SUPABASE_S3_ENDPOINT"):
             "OPTIONS": {
                 "bucket_name": _bucket,
                 "endpoint_url": os.environ["SUPABASE_S3_ENDPOINT"],
-                "access_key": os.environ["SUPABASE_S3_KEY_ID"],
-                "secret_key": os.environ["SUPABASE_S3_SECRET"],
+                "access_key": os.environ["SUPABASE_S3_ACCESS_KEY"],
+                "secret_key": os.environ["SUPABASE_S3_SECRET_KEY"],
                 "region_name": os.environ.get("SUPABASE_REGION", "ap-southeast-2"),
                 "addressing_style": "path",
                 "querystring_auth": False,
